@@ -1,0 +1,11 @@
+order_id,customer_id,order_date,total_amount,status,product_category,quantity
+ORD001,CUST001,2024-01-15,299.99,completed,electronics,2
+ORD002,CUST002,2024-01-16,149.50,completed,clothing,3
+ORD003,CUST003,2024-01-17,89.99,completed,books,1
+ORD004,CUST001,2024-01-18,199.99,completed,electronics,1
+ORD005,CUST004,2024-01-19,75.00,cancelled,clothing,2
+ORD006,CUST005,2024-01-20,450.00,completed,electronics,1
+ORD007,CUST002,2024-01-21,25.99,completed,books,2
+ORD008,CUST006,2024-01-22,320.00,processing,electronics,2
+ORD009,CUST007,2024-01-23,180.50,completed,clothing,4
+ORD010,CUST003,2024-01-24,95.00,completed,books,3

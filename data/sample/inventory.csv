@@ -1,0 +1,11 @@
+product_id,product_name,category,stock_level,reorder_point,unit_cost,last_restocked
+PROD001,Wireless Headphones,electronics,45,20,75.00,2024-01-10
+PROD002,Cotton T-Shirt,clothing,120,50,15.00,2024-01-12
+PROD003,Programming Book,books,30,10,35.00,2024-01-08
+PROD004,Smartphone,electronics,15,5,400.00,2024-01-15
+PROD005,Jeans,clothing,80,30,45.00,2024-01-14
+PROD006,Laptop,electronics,8,3,800.00,2024-01-20
+PROD007,Novel,books,60,25,12.00,2024-01-18
+PROD008,Sneakers,clothing,25,15,85.00,2024-01-16
+PROD009,Tablet,electronics,12,8,300.00,2024-01-22
+PROD010,Cookbook,books,40,20,25.00,2024-01-19

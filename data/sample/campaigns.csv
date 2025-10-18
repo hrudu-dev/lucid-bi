@@ -1,0 +1,6 @@
+campaign_id,campaign_name,channel,start_date,end_date,budget,impressions,clicks,conversions,cost
+CAMP001,Winter Sale,email,2024-01-01,2024-01-31,5000,50000,2500,125,4800
+CAMP002,New Year Promo,social_media,2024-01-01,2024-01-15,3000,75000,1800,90,2950
+CAMP003,Electronics Flash Sale,google_ads,2024-01-10,2024-01-20,8000,120000,4800,240,7850
+CAMP004,Book Lovers Special,email,2024-01-15,2024-01-31,2000,25000,1200,60,1950
+CAMP005,Fashion Week,social_media,2024-01-20,2024-02-05,6000,90000,3600,180,5800

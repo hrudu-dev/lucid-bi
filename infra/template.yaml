@@ -1,0 +1,135 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: LucidBI - Multi-step AI agent for business intelligence
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  BedrockModelId:
+    Type: String
+    Default: anthropic.claude-3-sonnet-20240229-v1:0
+
+Globals:
+  Function:
+    Timeout: 300
+    Runtime: nodejs18.x
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+Resources:
+  # S3 Bucket for data storage
+  DataLakeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "lucidbi-data-${Environment}-${AWS::AccountId}"
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Glue Database
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub "lucidbi_${Environment}"
+        Description: LucidBI data catalog
+
+  # Lambda Execution Role
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: LucidBIPermissions
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock-agent:*
+                  - athena:*
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:ListBucket
+                  - glue:GetTable
+                  - glue:GetDatabase
+                  - sns:Publish
+                Resource: '*'
+
+  # API Gateway
+  ApiGateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+
+  # Main API Lambda
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/server/
+      Handler: api.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /{proxy+}
+            Method: ANY
+
+  # Athena Query Tool
+  AthenaQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/tools/
+      Handler: athena_query.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+
+  # KPI Engine
+  KpiEngineFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/tools/
+      Handler: kpi_engine.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+
+  # RCA Engine
+  RcaEngineFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../dist/tools/
+      Handler: rca_engine.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+  DataBucket:
+    Description: S3 bucket for data storage
+    Value: !Ref DataLakeBucket
+  GlueDatabase:
+    Description: Glue database name
+    Value: !Ref GlueDatabase

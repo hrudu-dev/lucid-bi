@@ -1,0 +1,253 @@
+metrics:
+  sales:
+    - id: total_revenue
+      name: Total Revenue
+      description: Sum of all completed order amounts
+      category: sales
+      query: |
+        SELECT SUM(total_amount) as revenue
+        FROM orders 
+        WHERE status = 'completed' 
+        AND order_date >= current_date - interval '30' day
+      threshold:
+        min: 10000
+      unit: USD
+      
+    - id: average_order_value
+      name: Average Order Value
+      description: Mean value of completed orders
+      category: sales
+      query: |
+        SELECT AVG(total_amount) as aov
+        FROM orders 
+        WHERE status = 'completed'
+        AND order_date >= current_date - interval '30' day
+      threshold:
+        min: 50
+        max: 500
+      unit: USD
+      
+    - id: order_count
+      name: Order Count
+      description: Total number of orders placed
+      category: sales
+      query: |
+        SELECT COUNT(*) as order_count
+        FROM orders 
+        WHERE order_date >= current_date - interval '30' day
+      threshold:
+        min: 100
+      unit: count
+      
+    - id: conversion_rate
+      name: Conversion Rate
+      description: Percentage of completed vs total orders
+      category: sales
+      query: |
+        SELECT 
+          (COUNT(CASE WHEN status = 'completed' THEN 1 END) * 100.0 / COUNT(*)) as conversion_rate
+        FROM orders 
+        WHERE order_date >= current_date - interval '30' day
+      threshold:
+        min: 80
+        max: 100
+      unit: percentage
+
+  marketing:
+    - id: campaign_roi
+      name: Campaign ROI
+      description: Return on investment for marketing campaigns
+      category: marketing
+      query: |
+        SELECT 
+          ((SUM(conversions * 100) - SUM(cost)) / SUM(cost) * 100) as roi
+        FROM campaigns 
+        WHERE end_date >= current_date - interval '30' day
+      threshold:
+        min: 200
+      unit: percentage
+      
+    - id: cost_per_acquisition
+      name: Cost Per Acquisition
+      description: Average cost to acquire a customer
+      category: marketing
+      query: |
+        SELECT 
+          (SUM(cost) / SUM(conversions)) as cpa
+        FROM campaigns 
+        WHERE conversions > 0
+        AND end_date >= current_date - interval '30' day
+      threshold:
+        max: 50
+      unit: USD
+      
+    - id: click_through_rate
+      name: Click Through Rate
+      description: Percentage of impressions that result in clicks
+      category: marketing
+      query: |
+        SELECT 
+          (SUM(clicks) * 100.0 / SUM(impressions)) as ctr
+        FROM campaigns 
+        WHERE impressions > 0
+        AND end_date >= current_date - interval '30' day
+      threshold:
+        min: 2
+        max: 10
+      unit: percentage
+
+  inventory:
+    - id: stock_turnover
+      name: Stock Turnover Rate
+      description: How quickly inventory is sold and replaced
+      category: inventory
+      query: |
+        SELECT 
+          AVG(CASE WHEN stock_level > 0 THEN unit_cost * 30 / stock_level ELSE 0 END) as turnover_rate
+        FROM inventory
+      threshold:
+        min: 4
+      unit: times_per_month
+      
+    - id: low_stock_items
+      name: Low Stock Items
+      description: Number of products below reorder point
+      category: inventory
+      query: |
+        SELECT COUNT(*) as low_stock_count
+        FROM inventory 
+        WHERE stock_level <= reorder_point
+      threshold:
+        max: 5
+      unit: count
+      
+    - id: inventory_value
+      name: Total Inventory Value
+      description: Total value of current inventory
+      category: inventory
+      query: |
+        SELECT SUM(stock_level * unit_cost) as inventory_value
+        FROM inventory
+      threshold:
+        min: 50000
+        max: 200000
+      unit: USD
+
+  operations:
+    - id: order_fulfillment_rate
+      name: Order Fulfillment Rate
+      description: Percentage of orders successfully completed
+      category: operations
+      query: |
+        SELECT 
+          (COUNT(CASE WHEN status = 'completed' THEN 1 END) * 100.0 / COUNT(*)) as fulfillment_rate
+        FROM orders 
+        WHERE order_date >= current_date - interval '7' day
+      threshold:
+        min: 95
+      unit: percentage
+      
+    - id: cancellation_rate
+      name: Order Cancellation Rate
+      description: Percentage of orders that are cancelled
+      category: operations
+      query: |
+        SELECT 
+          (COUNT(CASE WHEN status = 'cancelled' THEN 1 END) * 100.0 / COUNT(*)) as cancellation_rate
+        FROM orders 
+        WHERE order_date >= current_date - interval '30' day
+      threshold:
+        max: 5
+      unit: percentage
+
+  customer:
+    - id: customer_acquisition
+      name: New Customer Acquisition
+      description: Number of new customers acquired
+      category: customer
+      query: |
+        SELECT COUNT(DISTINCT customer_id) as new_customers
+        FROM orders 
+        WHERE order_date >= current_date - interval '30' day
+        AND customer_id NOT IN (
+          SELECT DISTINCT customer_id 
+          FROM orders 
+          WHERE order_date < current_date - interval '30' day
+        )
+      threshold:
+        min: 20
+      unit: count
+      
+    - id: repeat_customer_rate
+      name: Repeat Customer Rate
+      description: Percentage of customers who make multiple purchases
+      category: customer
+      query: |
+        SELECT 
+          (COUNT(CASE WHEN order_count > 1 THEN 1 END) * 100.0 / COUNT(*)) as repeat_rate
+        FROM (
+          SELECT customer_id, COUNT(*) as order_count
+          FROM orders 
+          WHERE order_date >= current_date - interval '90' day
+          GROUP BY customer_id
+        ) customer_orders
+      threshold:
+        min: 30
+      unit: percentage
+
+categories:
+  sales:
+    description: Revenue and sales performance metrics
+    priority: high
+    
+  marketing:
+    description: Marketing campaign effectiveness and ROI
+    priority: high
+    
+  inventory:
+    description: Stock levels and inventory management
+    priority: medium
+    
+  operations:
+    description: Operational efficiency and fulfillment
+    priority: medium
+    
+  customer:
+    description: Customer acquisition and retention
+    priority: high
+
+thresholds:
+  severity_levels:
+    critical: 
+      description: Immediate action required
+      deviation_threshold: 50
+    high:
+      description: Urgent attention needed
+      deviation_threshold: 30
+    medium:
+      description: Monitor closely
+      deviation_threshold: 15
+    low:
+      description: Minor deviation
+      deviation_threshold: 5
+
+business_rules:
+  - name: Revenue Drop Alert
+    condition: total_revenue < threshold.min
+    action: immediate_notification
+    priority: critical
+    
+  - name: High Cancellation Rate
+    condition: cancellation_rate > threshold.max
+    action: investigate_fulfillment
+    priority: high
+    
+  - name: Low Stock Alert
+    condition: low_stock_items > threshold.max
+    action: reorder_inventory
+    priority: medium
+    
+  - name: Poor Campaign Performance
+    condition: campaign_roi < threshold.min
+    action: review_marketing_strategy
+    priority: high

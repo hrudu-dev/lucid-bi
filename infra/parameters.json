@@ -1,0 +1,6 @@
+{
+  "Parameters": {
+    "Environment": "dev",
+    "BedrockModelId": "anthropic.claude-3-sonnet-20240229-v1:0"
+  }
+}
